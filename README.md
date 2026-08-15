@@ -4,27 +4,27 @@ Read-only PowerShell tool that collects a security-configuration and
 inventory baseline from a single Windows endpoint (Windows 7 → Windows 10)
 in an OT / industrial-control environment, and writes it to one JSON file.
 
-**This tool does not judge anything.** It does not decide "good/bad", does
-not identify SCADA services, does not resolve SIDs to render a verdict, and
+This tool does not judge anything: it does not decide "good/bad", does not
+identify SCADA services, does not resolve SIDs to render a verdict, and
 does not compare against localized strings. It only collects raw values
 into a fixed schema. Pass/fail evaluation belongs to a separate analyzer
 that consumes the JSON this tool produces.
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `OT-EndpointBaselineCollector.ps1` | The collector itself. Single file, zero external dependencies. |
-| `Build-OT-Collector-Exe.ps1` | Optional helper that compiles the `.ps1` into a standalone `.exe` via [PS2EXE](https://github.com/MScholtes/PS2EXE). Run on Windows only. |
+| File                                 | Purpose                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| `OT-EndpointBaselineCollector.ps1`   | The collector itself. Single file, zero external dependencies.                     |
+| `Build-OT-Collector-Exe.ps1`         | Optional helper that compiles the `.ps1` into a standalone `.exe` via [PS2EXE](https://github.com/MScholtes/PS2EXE). Run on Windows only. |
 
-## Absolute guarantees
+## Guarantees
 
 - **Collection only.** No registry key is written, no service is
   started/stopped, no file is modified, no remediation is performed. The
-  single write operation in the whole script is the final JSON report.
+  only write operation in the whole script is the final JSON report.
 - **No active probing.** No `Test-WSMan`, `Test-Connection`, or outbound
   HTTP calls. Remote-access state (RDP/WinRM) is read from local service
-  state + registry only. Assume the target is air-gapped — nothing goes
+  state + registry only. Assumes the target is air-gapped — nothing goes
   out over the network.
 - **PowerShell 2.0 baseline.** Runs unmodified from Windows 7 through the
   newest Windows 10 build. No `ConvertTo-Json` (PS 3.0+) — JSON is produced
@@ -33,14 +33,14 @@ that consumes the JSON this tool produces.
   `Confirm-SecureBootUEFI`, etc.) are used only when a capability probe
   finds them; otherwise the script falls back to WMI, the registry, or a
   built-in console tool (`netsh`, `auditpol`, `manage-bde`, `netstat`).
-  Zero required third-party modules.
+  No required third-party modules.
 - **Windows XP / Server 2003 are out of scope.** The script won't crash on
   XP (every check is wrapped in try/catch) but no XP-specific path exists.
 - **Low footprint.** Sets its own process priority to Idle on start.
-  Expensive operations (ACL resolution) are only run against a small,
-  cheaply-filtered suspect set — never against every service/file.
-- **Every check is isolated.** One check throwing an exception never stops
-  the script or affects any other check; it just gets `status: "error"`.
+  Expensive operations (ACL resolution) only run against a small,
+  cheaply-filtered suspect set, never against every service/file.
+- **Every check is isolated.** One check throwing an exception doesn't stop
+  the script or affect any other check; it just gets `status: "error"`.
 
 ## Usage
 
@@ -57,10 +57,13 @@ admin rights; without it, those checks simply report `status: "error"` and
 everything else still completes. The report also records `isElevated` so
 the analyzer knows which checks to trust.
 
-| Flag | Default | Meaning |
-|---|---|---|
-| `-OutputPath <path>` | `<script folder>\<MACHINENAME>.json` | Where to write the JSON report. |
-| `-ScanFiles` | off | Opt-in, disk-I/O-heavy cleartext-password string scan (section N). Even when enabled, it **never** writes the matched line content to the report — only file path + line number — so the report itself can never leak a secret. |
+| Flag                  | Default                                | Meaning                                                            |
+| --------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| `-OutputPath <path>`  | `<script folder>\<MACHINENAME>.json`   | Where to write the JSON report.                                    |
+| `-ScanFiles`          | off                                     | Opt-in, disk-I/O-heavy cleartext-password string scan (section N). |
+
+`-ScanFiles` never writes the matched line content to the report — only the
+file path and line number — so the report itself can never leak a secret.
 
 If your environment blocks `.ps1` execution (execution policy, no signing
 infrastructure), build the `.exe` instead — see below.
