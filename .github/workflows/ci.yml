@@ -1,0 +1,25 @@
+# Shared workflows: https://github.com/ahmetskulekci/ci-templates
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    permissions:
+      contents: read
+      security-events: write
+    uses: ahmetskulekci/ci-templates/.github/workflows/security.yml@v1
+
+  powershell:
+    uses: ahmetskulekci/ci-templates/.github/workflows/powershell.yml@v1
